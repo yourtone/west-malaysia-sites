@@ -1,0 +1,1 @@
+{"name":"west-sites","private":true,"scripts":{"test":"node pack.cjs && node test.cjs","pack":"node pack.cjs"},"devDependencies":{"jsdom":"26.1.0"}}
