@@ -20,6 +20,30 @@ function save(data={}){
  assert.ok(!get('dialog').open,get('dialog').textContent);
 }
 const text=()=>get('main').textContent;
+function checkPreview(selector){
+ const thumb=get(selector),viewer=get('#viewer');
+ assert.equal(thumb.closest('button').className,'thumbnail');
+ thumb.click();
+ assert.ok(viewer.open);
+ assert.equal(get('dialog[aria-labelledby="dialogtitle"]').open,false);
+ assert.ok(get('#viewer img').src===thumb.src);
+ assert.ok(get('#photoTitle').textContent.includes(thumb.alt));
+ get('#viewer button').click();
+ assert.ok(!viewer.open);
+}
+checkPreview('.day:nth-child(2) img');
+assert.match(get('.chosen').textContent,/DAY 1/);
+checkPreview('.event img');
+get('.event img').closest('.event').querySelector('h3 button').click();
+assert.match(get('#dialogtitle').textContent,/调整活动/);
+click('close');
+get('.day:nth-child(2) .dayText').click();
+assert.match(get('.chosen').textContent,/DAY 2/);
+click('nav:1');checkPreview('.card img');
+click('nav:2');checkPreview('.card img');
+get('.card img').click();get('#viewer').click();assert.ok(!get('#viewer').open);
+assert.equal(w.localStorage.length,0);
+click('nav:0');
 assert.equal(doc.querySelectorAll('.day').length,8);
 for(let i=0;i<8;i++){
  click('day:'+i);
