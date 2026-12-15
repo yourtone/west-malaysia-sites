@@ -51,7 +51,12 @@ for(let i=0;i<8;i++){
  assert.ok(get('article img').src.startsWith('data:image/webp'));
  assert.doesNotMatch(text(),/时段重叠|亚庇|沙巴|昆达山/);
  assert.doesNotMatch(get('main').innerHTML,/undefined/);
+ const tip=['捞生','高桩舞狮',null,'极乐寺亮灯'][i];
+ assert.equal(doc.querySelectorAll('.festival').length,tip?1:0);
+ if(tip)assert.match(get('.festival').textContent,new RegExp('春节可选'+tip));
+ assert.doesNotMatch(get('.timeline').textContent,/捞生|高桩舞狮|极乐寺亮灯/);
 }
+click('all');assert.equal(doc.querySelectorAll('dialog .festLabel').length,3);click('close');
 assert.match(get('#banner').textContent,/2027年2月7日 – 2月14日/);
 click('nav:2');assert.match(text(),/02\/11 入住 · 02\/14 退房/);
 click('nav:4');assert.match(text(),/21,310/);
@@ -61,6 +66,7 @@ click('nav:3');assert.match(text(),/2027-02-27/);
 get('[data-check="4"]').click();
 click('nav:2');click('hotel:0');save({name:'测试酒店',cost:500});click('fare:1:1');save({end:'17:00'});
 click('nav:0');click('day:0');assert.match(text(),/测试酒店/);
+assert.equal(doc.querySelector('.festival'),null);
 click('day:2');assert.match(text(),/巴士/);assert.match(text(),/17:50/);assert.match(text(),/时段重叠/);
 click('nav:4');assert.match(text(),/20,470/);
 click('nav:1');click('city:2');click('filter:海岛沙滩');click('spot:8');save({day:5,start:'16:00'});

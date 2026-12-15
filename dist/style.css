@@ -65,3 +65,9 @@ aside{padding:14px 0 12px}aside .flex{padding:0 14px 9px}.daylist{padding:0 14px
 #photoTitle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 #viewer button{width:44px;height:44px;flex:none;font-size:1.7rem;color:white;border-radius:50%;background:#ffffff16}
 #viewer button:hover{background:#ffffff30}
+.festival{background:#fff8ed;border:1px solid #f1ddbc;border-radius:12px;padding:13px 16px;margin:16px 0}
+.festival>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.festival p{margin:7px 0 4px;font-size:.93rem;line-height:1.65;color:var(--ink)}
+.festival small{color:#735b44}
+.festLabel,.overview .festLabel{display:inline-block;background:#fbe5ce;color:#923d19;border-radius:6px;padding:2px 8px;font-size:.81rem;font-weight:600}
+.overview .festLabel{margin-right:10px}

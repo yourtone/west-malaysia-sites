@@ -2,6 +2,19 @@ const cities=['吉隆坡','槟城','兰卡威'];
 const areas=['吉隆坡 · 市中心','槟城 · 乔治市','兰卡威 · 海滨'];
 const nights=[2,2,3],starts=[0,2,4],stayIndex=[0,0,1,1,2,2,2,-1];
 const cityOf=d=>d<2?0:d<4?1:2;
+// 只作当日参考，不生成活动、订单或费用。日期是建议游玩日，并非演出公告。
+const festivalTips={
+ 0:{name:'捞生',when:'晚餐时',note:'在酒店附近的中餐厅问问有没有两人小份 Yee Sang。一起把彩丝高高拌起，互道吉祥话。若航班晚点或只卖大份，就照常就近吃饭。',
+    url:'https://www.mandarinoriental.com/en/kuala-lumpur/petronas-towers/lunar-new-year',source:'吉隆坡文华东方新春资讯',check:'先问当日供应、份量和价格。'},
+ 1:{name:'高桩舞狮',when:'午休后',note:'去双子塔前，看看 Pavilion KL 有没有顺路的高桩场次。认准 High Pole 或 Acrobatic Lion Dance，能赶上就看一场狮子跃桩，时间不合就保留午休。',
+    url:'https://www.pavilion-kl.com/',source:'Pavilion KL 官网',check:'当日场次与地点待确认。'},
+ 3:{name:'极乐寺亮灯',when:'傍晚二选一',note:'若当晚亮灯，午休后可去亚依淡，看灯笼沿山坡亮起，替代姓周桥与海墘街。先想好怎么回酒店，若下山晚或路上拥堵，就留在乔治市。',
+    url:'https://mypenang.gov.my/events.php',source:'槟城旅游局活动日历',check:'亮灯日期及夜间开放时间待确认。'}
+};
+function festivalFor(plan,i){
+ const date=dateAt(plan,i);
+ return date>='2027-02-06'&&date<='2027-02-20'?festivalTips[i]:undefined;
+}
 const hotels=[
  [['吉隆坡盛贸饭店',850,'Traders Hotel · 住 KLCC 公园旁，傍晚步行看双子塔，预订时区分房间朝向。'],['Aloft Kuala Lumpur Sentral',600,'适合早班 ETS，住中央车站附近，减少拖行李换乘。'],['The Kuala Lumpur Journal',550,'武吉免登一带，找晚餐方便，偏好安静可要求高层房。']],
  [['The George Penang',750,'靠近乔治市老街，适合傍晚慢走，预订时可询问背街房。'],['JEN Penang Georgetown',580,'光大附近，方便打车去升旗山，周围餐饮选择多。'],['Eastern & Oriental Hotel',1350,'想在酒店看海可选这里，预留半天享受泳池和下午茶。']],
