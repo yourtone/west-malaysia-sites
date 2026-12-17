@@ -69,7 +69,7 @@ click('nav:0');click('day:0');assert.match(text(),/测试酒店/);
 assert.equal(doc.querySelector('.festival'),null);
 click('day:2');assert.match(text(),/巴士/);assert.match(text(),/17:50/);assert.match(text(),/时段重叠/);
 click('nav:4');assert.match(text(),/20,470/);
-click('nav:1');click('city:2');click('filter:海岛沙滩');click('spot:8');save({day:5,start:'16:00'});
+click('nav:1');click('city:2');click('filter:海岛沙滩');click('spot:8');click('more:8');save({day:5,start:'16:00'});
 assert.match(text(),/中央海滩/);assert.match(text(),/时段重叠/);
 const data=state();assert.ok(w.validPlan(JSON.parse(JSON.stringify(data))));
 assert.ok(!w.validPlan({...data,events:[{id:'bad'}]}));
@@ -83,6 +83,42 @@ click('day:4');click('transfer:3');click('fare:3:1');save();assert.match(text(),
 click('nav:2');click('fare:4:2');assert.ok(get('dialog input[type=checkbox]').required);click('close');
 click('nav:0');click('day:3');click('event:s3');save({day:1});assert.match(text(),/与当天城市不符/);
 click('settings');save({date:'2027-12-28'});assert.match(get('#banner').textContent,/2028年1月4日/);
+click('history');click('restore:base');save();
+click('day:2');assert.match(text(),/EP9124/);assert.match(text(),/09:35–13:40/);
+click('day:4');assert.match(text(),/13:30–14:05/);
+click('transfer:3');click('fare:3:1');save();assert.doesNotMatch(text(),/AK6242|时段重叠/);
+click('day:0');click('vote:fest-0:yes');assert.equal(state().choices['fest-0'],'yes');
+click('day:1');click('vote:spot-0:no');assert.equal(state().choices['spot-0'],'no');
+click('nav:5');get('[data-job=ets]').click();get('[data-check="4"]').click();
+click('settings');save({date:'2027-03-01'});
+assert.ok(state().checks.includes(4));assert.ok(state().completed.includes('ets'));
+assert.ok(w.validProgress(w.progressData(state())));assert.ok(w.validPlan(state()));
+assert.ok(!w.validProgress({checks:[],completed:[],choices:{'spot-0':'<a>'}}));
+assert.match(text(),/湖滨植物园/);
+const savedPlan=JSON.parse(w.localStorage.getItem('west-my-planner-v1'));
+const second=new JSDOM(fs.readFileSync('release/WestMalaysia.html','utf8'),{
+ runScripts:'dangerously',url:'https://example.test/',virtualConsole:vc,
+ beforeParse(browser){browser.localStorage.setItem('west-my-planner-v1',JSON.stringify(savedPlan));browser.scrollTo=()=>{};browser.HTMLDialogElement.prototype.close=function(){this.open=false}}
+});
+second.window.document.querySelector('[data-action="nav:5"]').click();
+assert.ok(second.window.document.querySelector('[data-job=ets]').checked);
+assert.ok(second.window.document.querySelector('[data-check="4"]').checked);
+assert.match(second.window.document.querySelector('main').textContent,/湖滨植物园/);
+second.window.close();
 assert.equal(errors.length,0);
 console.log('Passed: 8 days, dates and year rollover, independent data, budget, hotel, transport times, city and time conflicts, weather swap, MDAC, saved orders and history.');
-dom.window.close();
+(async()=>{
+ let content='',writes=0;
+ const handle={name:'test.json',getFile:async()=>({text:async()=>content}),createWritable:async()=>({write:async s=>{content=s;writes++},close:async()=>{}})};
+ w.showSaveFilePicker=async()=>handle;
+ await w.linkProgress();
+ get('[data-job=boat]').click();
+ get('[data-job=hill]').click();
+ await w.queueProgress();
+ const backup=JSON.parse(content);
+ assert.deepEqual(backup.completed,['ets','boat','hill']);assert.equal(backup.choices['spot-0'],'no');
+ assert.ok(!content.includes('orders')&&writes>=3);
+ content='external change';await w.queueProgress();assert.equal(content,'external change');
+ console.log('Passed: preferences, reload, checklist, sequential file sync, external edit protection.');
+ dom.window.close();
+})().catch(e=>{console.error(e);process.exitCode=1});

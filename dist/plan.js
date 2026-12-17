@@ -4,11 +4,11 @@ const nights=[2,2,3],starts=[0,2,4],stayIndex=[0,0,1,1,2,2,2,-1];
 const cityOf=d=>d<2?0:d<4?1:2;
 // 只作当日参考，不生成活动、订单或费用。日期是建议游玩日，并非演出公告。
 const festivalTips={
- 0:{name:'捞生',when:'晚餐时',note:'在酒店附近的中餐厅问问有没有两人小份 Yee Sang。一起把彩丝高高拌起，互道吉祥话。若航班晚点或只卖大份，就照常就近吃饭。',
+ 0:{name:'捞生',when:'19:15–20:30 · 随晚餐',note:'在酒店附近的中餐厅问问有没有两人小份 Yee Sang。一起把彩丝高高拌起，互道吉祥话。若航班晚点或只卖大份，就照常就近吃饭。',
     url:'https://www.mandarinoriental.com/en/kuala-lumpur/petronas-towers/lunar-new-year',source:'吉隆坡文华东方新春资讯',check:'先问当日供应、份量和价格。'},
- 1:{name:'高桩舞狮',when:'午休后',note:'去双子塔前，看看 Pavilion KL 有没有顺路的高桩场次。认准 High Pole 或 Acrobatic Lion Dance，能赶上就看一场狮子跃桩，时间不合就保留午休。',
+ 1:{name:'高桩舞狮',when:'15:30–16:30 · 可替换部分午休',note:'去双子塔前，看看 Pavilion KL 有没有顺路的高桩场次。认准 High Pole 或 Acrobatic Lion Dance，能赶上就看一场狮子跃桩，时间不合就保留午休。',
     url:'https://www.pavilion-kl.com/',source:'Pavilion KL 官网',check:'当日场次与地点待确认。'},
- 3:{name:'极乐寺亮灯',when:'傍晚二选一',note:'若当晚亮灯，午休后可去亚依淡，看灯笼沿山坡亮起，替代姓周桥与海墘街。先想好怎么回酒店，若下山晚或路上拥堵，就留在乔治市。',
+ 3:{name:'极乐寺亮灯',when:'17:30–20:30 · 替换海墘散步与晚餐',note:'17:30–18:30 去亚依淡，18:30–19:15 晚餐，若当晚亮灯则 19:15–20:00 赏灯，20:00–20:30 预留回程。先想好怎么回酒店，若下山晚或路上拥堵，就留在乔治市。',
     url:'https://mypenang.gov.my/events.php',source:'槟城旅游局活动日历',check:'亮灯日期及夜间开放时间待确认。'}
 };
 function festivalFor(plan,i){
@@ -24,9 +24,9 @@ const legs=['吉隆坡市内与接机','吉隆坡至槟城','槟城市内','槟�
 const spans=[[0,1],[2,2],[2,3],[4,4],[4,7]];
 const modes=[
  [['机场快线＋轨道交通',290,'快线到 KL Sentral，换轻轨或短途叫车。白天出行较好估时。'],['Grab 接机与市内打车',420,'带箱子直达酒店，傍晚留出拥堵时间。'],['吉隆坡自驾',600,'计入停车和过路费，次日需还车，市中心不推荐。']],
- [['ETS＋北海渡轮',380,'早饭后到 KL Sentral，搭北上 ETS 到 Butterworth，按指示换步行渡轮进乔治市。大箱子多可改打车过桥。','08:15','15:30','train-front'],['长途巴士＋接驳',240,'按车票确认出发站和下车点。若到槟岛 Sungai Nibong，打车去酒店，节日堵车时取消傍晚散步。','08:00','16:30','bus'],['异地还车自驾',1150,'沿南北大道北上，留出午餐、休息、过桥与还车时间。先确认异地还车费。','09:00','16:00','car']],
+ [['ETS＋北海渡轮',380,'早饭后到 KL Sentral，搭北上 ETS 到 Butterworth，按指示换步行渡轮进乔治市。大箱子多可改打车过桥。','08:00','15:45','train-front'],['长途巴士＋接驳',240,'按车票确认出发站和下车点。若到槟岛 Sungai Nibong，打车去酒店，节日堵车时取消傍晚散步。','08:00','16:30','bus'],['异地还车自驾',1150,'沿南北大道北上，留出午餐、休息、过桥与还车时间。先确认异地还车费。','09:00','16:00','car']],
  [['步行＋Grab',220,'老城主要步行，升旗山上下山车站往返用 Grab，避免找停车位。'],['Rapid Penang 公交',80,'乔治市步行，去升旗山可查 204 路。提早出门，给候车留余量。'],['槟城自驾',520,'更适合环岛，乔治市单行道和停车会占用时间。']],
- [['槟城直飞兰卡威',850,'从酒店去 PEN 机场，优先选中午直飞 LGK 的航班，确认托运行李额度，落地后到酒店。','09:30','14:30','plane'],['陆路接驳＋渡轮',620,'从槟城乘车到 Kuala Kedah 码头，换船到瓜镇 Kuah 再去酒店。确认船班再订接驳。','08:00','16:00','ship'],['包车到码头＋渡轮',1050,'司机接到 Kuala Perlis 码头，步行登船到瓜镇。费用含两人船票和两端接驳，按船班倒推发车时间。','08:30','15:30','car']],
+ [['槟城直飞兰卡威',850,'从酒店去 PEN 机场，优先选中午直飞 LGK 的航班，确认托运行李额度，落地后到酒店。','10:15','15:30','plane'],['陆路接驳＋渡轮',620,'从槟城乘车到 Kuala Kedah 码头，换船到瓜镇 Kuah 再去酒店。确认船班再订接驳。','08:00','16:00','ship'],['包车到码头＋渡轮',1050,'司机接到 Kuala Perlis 码头，步行登船到瓜镇。费用含两人船票和两端接驳，按船班倒推发车时间。','08:30','15:30','car']],
  [['Grab＋预约接送',520,'缆车与海滩分段叫车，红树林提前约好往返，避免在偏远码头等车。'],['两天包车＋送机',1050,'两个整天都由司机接送，适合多停几处，确认等候时长及清晨送机费用。'],['兰卡威自驾',790,'行程自由，另核实取还车地点、押金、保险及停车安排。']]
 ];
 const spots=[
@@ -58,7 +58,7 @@ function eventRow(id,day,start,end,name,type,note,cost=0,pic=-1){
 }
 function initial(){
  const e=eventRow,s=attraction;
- return {schema:'west-my-1',date:'2027-02-07',times:{},limit:22000,titles:[...titles],short:[...route],
+ return detailed({schema:'west-my-1',date:'2027-02-07',times:{},limit:22000,titles:[...titles],short:[...route],
  hotels:hotels.map(group=>({name:group[0][0],cost:group[0][1]})),mode:modes.map(()=>0),fares:modes.map(g=>g[0][1]),checks:[],orders:{},extra:[{id:'food',name:'两人八天餐饮',cost:2400},{id:'other',name:'旅行保险、通信及其他',cost:600}],
  events:[
  e('airport',0,'07:30','10:30','抵达上海浦东国际机场','行前准备','按实际航班倒推抵达时间，办理托运、安检，慢慢吃早餐。'),
@@ -75,8 +75,8 @@ function initial(){
  s(7),e('free',6,'14:30','17:00','自由活动与天气备用','自由活动','喝杯咖啡，游泳或午睡。红树林与缆车可根据天气交换日期。',0,8),
  e('pack',6,'20:00','21:00','整理行李，确认返程','行前准备','核对航站楼、行李直挂和送机时间。'),
  e('drop',7,'06:30','08:00','退房，前往兰卡威机场','交通','根据出票时间调整出发时刻。早班出发可提前约车和打包早餐。'),
- e('back',7,'09:30','21:30','兰卡威经吉隆坡返回上海','交通','优先选 LGK–KUL–PVG 同票联程，筛选当天抵沪的组合。预留转机时间，核实换航站楼及行李要求。此处为整段时间预算。',4300,7)
- ]};
+ e('back',7,'09:30','21:30','兰卡威经吉隆坡返回上海','交通','优先找当天抵沪、有转机保障的联程票。以下仅是目标时间，未确认能联出票。分开买可能需转航站楼、提行李和重新托运，缓冲不足就换更早的首程。',4300,7)
+ ]});
 }
 function dateAt(p,i){
  const d=new Date(p.date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+i);
@@ -87,6 +87,8 @@ function eventsFor(p,i){
  const rows=p.events.filter(e=>e.day===i);
  if(i===2||i===4){
   const leg=i-1,option=modes[leg][p.mode[leg]],[name,,note,,,ic]=option,[start,end]=p.times[leg]||option.slice(3,5);
+  const meal=rows.findIndex(e=>e.id==='penout'&&e.start==='08:30'&&e.end==='09:45');
+  if(meal>=0&&start<'10:00'&&start>='01:30')rows[meal]={...rows[meal],start:shift(start,-90),end:shift(start,-15),note:'按跨城交通时间提前退房，酒店早餐未开可提前打包。'};
   rows.push({...eventRow('ride',i,start,end,name,'交通',note),leg,ic},
   {...eventRow('stay',i,end,shift(end,50),'入住'+cities[cityOf(i)]+'酒店','住宿','行李放好后休息一下，再看是否出门。',0,i),booking:cityOf(i)});
  }

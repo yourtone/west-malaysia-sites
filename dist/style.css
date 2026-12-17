@@ -71,3 +71,17 @@ aside{padding:14px 0 12px}aside .flex{padding:0 14px 9px}.daylist{padding:0 14px
 .festival small{color:#735b44}
 .festLabel,.overview .festLabel{display:inline-block;background:#fbe5ce;color:#923d19;border-radius:6px;padding:2px 8px;font-size:.81rem;font-weight:600}
 .overview .festLabel{margin-right:10px}
+.votes,.dayActions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dayActions{justify-content:space-between;margin:12px 0}
+.votes{margin-top:9px}
+.votes button{font-size:.82rem;padding:5px 10px;border-radius:18px;color:#496662;border:1px solid #c8dcd5;background:white}
+.votes button[aria-pressed=true]{color:white;background:#08796e;border-color:#08796e}
+.votes button:last-child[aria-pressed=true]{background:#556761;border-color:#556761}
+.stage{display:flex;gap:10px;margin-top:6px;font-size:.86rem;color:#465f5a;line-height:1.55}
+.stage b{white-space:nowrap;color:#146c64;font-weight:550;font-variant-numeric:tabular-nums}
+.gap{font-size:.8rem;color:#506b67;padding:5px 12px;border-radius:8px;margin-left:112px;background:#f1f6f4}
+.areaTip{margin:12px 0 0;padding:13px 16px;background:#eff7f4;border-radius:12px;font-size:.9rem}
+.areaTip p{margin:4px 0}
+.dayTasks{margin-top:16px}.dayTasks .check{font-size:.92rem}
+[data-sync]{color:var(--teal);font-size:.88rem}
+@media(max-width:700px){.gap{margin-left:50px}.dayActions .outline{padding:7px 9px}.stage{display:block}.stage b{display:block}.areaTip{font-size:.85rem}.votes button{min-height:34px}}

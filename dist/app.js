@@ -17,14 +17,14 @@ viewer.addEventListener('click',e=>{
 });
 const money=v=>'¥'+v.toLocaleString('zh-CN',{maximumFractionDigits:2});
 let p=initial(),historyList=[],page=0,day=0,filter='全部',cityFilter=-1,memoryOnly=false,toastTimer;
-try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&validPlan(saved.p)){p=saved.p;historyList=saved.historyList}}catch{memoryOnly=true}
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&validPlan(saved.p)){p=detailed(saved.p);historyList=saved.historyList||[]}}catch{memoryOnly=true}
 function toast(s){if(dialog.open){dialog.querySelector('[role=status]').textContent=s;return}$('#toast').textContent=s;$('#toast').className='show';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').className='',3000)}
 function change(label,fn){
  const old=structuredClone(p);fn();
  historyList.unshift({time:new Date().toLocaleString('zh-CN',{hour12:false}),label,data:old});
  historyList.length=Math.min(25,historyList.length);
  try{localStorage.setItem(key,JSON.stringify({p,historyList}));memoryOnly=false}catch{memoryOnly=true}
- dialog.close();render();toast(memoryOnly?'无法写入浏览器，请导出备份':label+' · 已保存');
+ queueProgress();dialog.close();render();toast(memoryOnly?'无法写入浏览器，请导出备份':label+' · 已保存');
 }
 const md=i=>dateAt(p,i).slice(5).replace('-','/');
 const cn=i=>md(i).split('/').map(Number).join('月')+'日';
@@ -57,7 +57,7 @@ function render(){
  <div class="journey">上海 ${icon('plane',17)} 吉隆坡 <b></b> 槟城 <b></b> 兰卡威 ${icon('plane',17)} 上海</div>`;
  const staleCount=overview();
  $('#alert').innerHTML=(memoryOnly?'<p class="notice">当前仅临时保存，请在版本记录中导出备份。</p>':'')+(staleCount?btn('nav:4',staleCount+' 项预订与新计划有差异，请核对原订单','triangle-alert','notice'):'');
- $('main').innerHTML=[daily,explore,lodging,prep,budget][page]();
+ $('main').innerHTML=[daily,explore,lodging,prep,budget,progressPage][page]();
  $('footer').innerHTML=`<span>${icon('save',15)} ${memoryOnly?'暂未持久保存':'保存在此浏览器'} · 风景图为 AI 示意</span><div>${btn('export','导出行程','download')}${btn('import','导入备份','upload')}</div>`;
 }
 function festivalNote(i,compact=false){
@@ -66,7 +66,7 @@ function festivalNote(i,compact=false){
  if(compact)return `<small class="festLabel">春节可选 · ${tip.name}</small>`;
  return `<section class="festival" aria-label="春节可选推荐">
  <div><span class="festLabel">春节可选</span><strong>${tip.name}</strong><small>${tip.when}</small></div>
- <p>${tip.note}</p><small>${tip.check} ${link(tip.url,tip.source)}</small></section>`;
+ <p>${tip.note}</p><small>${tip.check} ${link(tip.url,tip.source)}</small>${choiceButtons("fest-"+i)}</section>`;
 }
 function daily(){
  const rows=eventsFor(p,day),local=cityOf(day)*2;
@@ -74,6 +74,7 @@ function daily(){
  const transfer=day===2||day===4;
  const ride=transfer?travel(day-1):travel(local);
  const warnings=[];
+ if(day===7&&rows.some(e=>e.id==='back'))warnings.push('先确认能在当天抵沪。首程和后段只作选票参考，尚未确认能联出票。');
  for(const e of rows){
    if(e.spot!==undefined&&cityOf(spots[e.spot][5])!==cityOf(day))warnings.push(esc(e.name)+' 位于'+cities[cityOf(spots[e.spot][5])]+'，与当天城市不符，请调整日期。');
  }
@@ -81,27 +82,33 @@ function daily(){
  if(day===7&&p.hotels[2].name===hotels[2][2][0])warnings.push('西北岸出发，和酒店核对清晨送机时间。');
  const links=[
   '', '',link('https://www.ktmb.com.my/train-timetable/','ETS 时刻表')+' · '+link('https://penangport.gov.my/en/services/service/ferry-services','北海渡轮'),
-  link('https://www.penanghill.gov.my/','升旗山开放信息'),link('https://www.malaysiaairlines.com/my/ms/plan-trip/destinations/flights-to-malaysia/flights-from-penang-to-langkawi.html','槟城至兰卡威航线')+' · '+link('https://www.langkawiferryline.com/','大陆码头船班'),
+  link('https://www.penanghill.gov.my/','升旗山开放信息'),link('https://www.airasia.com/flights/en/gb/from-penang-pen-to-langkawi-lgk/','槟城至兰卡威航线')+' · '+link('https://www.langkawiferryline.com/','大陆码头船班'),
   '', '', ''];
+ if(day===0)links[day]=link('https://zbordirect.com/en/tools/schedule/PVG/KUL','去程班表');
+ if(day===7)links[day]=link('https://zbordirect.com/en/tools/schedule/LGK/KUL','兰卡威至吉隆坡')+' · '+link('https://zbordirect.com/en/tools/schedule/KUL/PVG','吉隆坡至浦东');
  if(rows.some(e=>e.spot===6))links[day]+=link('https://kilimgeoforestpark.com/kilim-mangrove-tour/','Kilim 码头船游');
  if(rows.some(e=>e.spot===7))links[day]+=link('https://panoramalangkawi.com/operation-calendar/month/'+dateAt(p,day).slice(0,7)+'/','SkyCab 营运日历');
  return `<div class="layout"><aside class="paper"><div class="flex"><h2>行程总览</h2>${btn('all','查看全部','list','sub')}</div>
  <div class="daylist">${p.short.map((s,i)=>`<div class="day ${day===i?'chosen':''}" data-action="day:${i}" >${img(summary(i).pic,summary(i).name)}<button class="dayText" aria-pressed="${day===i}"><small><strong>DAY ${i+1}</strong> ${md(i)} ${week(i)}</small><b>${esc(summary(i).name)}</b></button>${icon('chevron-right',17)}</div>`).join('')}</div></aside>
  <article class="paper">
  <div class="flex"><div class="eyebrow">${dayNo(day)}<i></i>${cn(day)} ${week(day)}</div>${btn('rename','编辑当天','pencil','sub')}</div>
- <div class="heading"><h2>${esc(summary(day).title)}</h2><span class="pace">${icon('leaf',15)}${overlap||rows.length>7?'偏紧':rows.length>4&&day!==0?'适中':'轻松'}</span></div>
+ <div class="heading"><h2>${esc(summary(day).title)}</h2><span class="pace">${icon('leaf',15)}${overlap?'偏紧':rows.filter(a=>a.spot!==undefined).length>2?'适中':'轻松'}</span></div>
  <div class="details">${btn('nav:2',ride,transfer?modes[day-1][p.mode[day-1]][5]:'car')}${btn('nav:2',stay(day)||'退房 · '+stay(6),'bed-double')}${[5,6].includes(day)?btn('swap','互换海岛两日','rotate-ccw','sub'):''}</div>
  ${warnings.map(w=>'<div class="notice">'+w+'</div>').join('')}
  ${overlap?'<div class="notice">活动时段重叠，请调整时间或删减一项。</div>':''}
+ <div class="dayActions">${progressLink()}<small data-sync>${esc(syncStatus)}</small></div>
+ <small>时间均为当地时间，交通以出票为准。标记兴趣可供下次调整，暂不删减行程。</small>
  ${festivalNote(day)}
- <div class="timeline">${rows.map(e=>{
+ <div class="timeline">${rows.map((e,index)=>{
  const transport=['pickup','drop','kilim'].includes(e.id)?travel(local):'';
  const hotel=['pickup','nap','penrest','pool','drop','stay'].includes(e.id)?stay(day===7?6:day):'';
  const ic=e.ic||(transport?'car':kinds[e.type]);
  const act=e.leg!==undefined?'transfer:'+e.leg:e.booking!==undefined?'hotel:'+e.booking:'event:'+e.id;
- return `<div class="event" data-action="${act}"><time>${e.start}<small>${e.end}</small></time><span class="node ${ic}">${icon(ic,20)}</span><div class="body"><h3><button class="eventText">${esc(e.name)}</button></h3><p>${esc([transport,hotel,e.note].filter(Boolean).join(' · '))}</p></div>${e.pic>=0?img(e.pic,e.name):''}<span class="edit">${icon('pencil',16)}</span></div>`
+ return `<div class="event" data-action="${act}"><time>${e.start}<small>${e.end}</small></time><span class="node ${ic}">${icon(ic,20)}</span><div class="body"><h3><button class="eventText">${esc(e.name)}</button></h3><p>${esc([transport,hotel,e.note].filter(Boolean).join(' · '))}</p>${timeDetails(e)}${e.spot!==undefined?choiceButtons('spot-'+e.spot):['餐饮','海岛沙滩','自由活动'].includes(e.type)?choiceButtons('event-'+e.id):''}</div>${e.pic>=0?img(e.pic,e.name):''}<span class="edit">${icon('pencil',16)}</span></div>${gapAfter(e,rows[index+1])}`
  }).join('')}</div>
  ${btn('add','添加活动','plus','dashed')}
+ ${day===7?'':areaCard(cityOf(day))}
+ <div class="dayTasks"><div class="flex"><b>当天相关待办</b>${btn('nav:5','全部待办','','sub')}</div>${taskList(jobs.filter(([id,d])=>taskDay(id,d)===day))}</div>
  ${links[day]?'<div class="hint">出发前核对 · '+links[day]+'</div>':''}
  <div class="flex bottom"><span>当天小计（含当晚房费及跨城票价）</span><b>${money(rows.reduce((a,e)=>a+e.cost,0)+(p.hotels[stayIndex[day]]?.cost||0)+(transfer?p.fares[day-1]:0))}</b></div>
  <small>三地市内交通、餐饮及杂费另计。时段为规划预留，车船与航班均待确认。</small>
@@ -115,7 +122,7 @@ function explore(){
  const chosen=p.events.filter(e=>e.spot===i);
  const place=cityOf(spots[i][5]);
  if(cityFilter!==-1&&place!==cityFilter)return '';
- return filter!=='全部'&&filter!==type?'':`<section class="paper card">${img(pic,name)}<div>${tag(cities[place]+" · "+type)}<h3>${name}</h3><p>${note}</p><div class="flex"><small>${chosen.length?chosen.map(e=>'D'+(e.day+1)).join('、')+' 已安排':money(cost)+' / 两人'}</small>${btn('spot:'+i,chosen.length?'调整安排':'加入行程',chosen.length?'pencil':'plus','sub')}</div></div></section>`
+ return filter!=='全部'&&filter!==type?'':`<section class="paper card">${img(pic,name)}<div>${tag(cities[place]+" · "+type)}<h3>${name}</h3><p>${note}</p>${choiceButtons('spot-'+i)}<div class="flex"><small>${chosen.length?chosen.map(e=>'D'+(e.day+1)).join('、')+' 已安排':money(cost)+' / 两人'}</small>${btn('spot:'+i,chosen.length?'调整安排':'加入行程',chosen.length?'pencil':'plus','sub')}</div></div></section>`
  }).join('')+'</div><p class="hint">兰卡威的红树林与天空之桥各留半天，另一半留给休息。没有符合筛选的景点时，可切回全部分类。</p>';
 }
 function lodging(){
@@ -128,7 +135,7 @@ function lodging(){
  modes.map((group,i)=>`<section class="paper block"><h3>${legs[i]+' · '+md(spans[i][0])+(i%2?'':' – '+md(spans[i][1]))}</h3>${group.map(([name,cost,note],j)=>`<div class="line"><div><b>${name} ${p.mode[i]===j?tag('已选'):''}</b><p>${note}</p></div>${btn('fare:'+i+':'+j,money(p.mode[i]===j?p.fares[i]:cost)+(p.mode[i]===j?' · 修改':' · 选用'),'','outline')}</div>`).join('')}</section>`).join('');
 }
 function prep(){
- const checklist=['两本护照有效期及免签天数已核对','保存英文往返机票与住宿确认单','核对乘船活动保障、保险和紧急联系人','备好支付卡、现金和通信方案','旅客一已提交 MDAC，保存确认信','旅客二已提交 MDAC，保存确认信','准备防水袋、泳衣、防蚊用品、雨衣和山间外套','确认返程联程、托运行李和转机航站楼'];
+ const checklist=prepJobs;
  return header('签证与入境准备','按两人持中国普通护照、短期旅游规划。出行前请再次核对官方要求。')+
  `<div class="cols"><section class="paper block"><h3>免签条件</h3><p>护照有效期不少于 6 个月，单次停留不超过 30 日，每 180 日累计不超过 90 日，符合条件可免签旅游入境。</p>${link('https://my.china-embassy.gov.cn/chn/fwzc/lsyw/lszj/fhqz2024/cjwdvisa/202508/t20250801_11681383.htm','中马互免签证协定问答')}
  <h3>电子入境卡 MDAC</h3><p>按 ${cn(0)} 抵达，建议 ${dateAt(p,-2)} 填写。抵马前 3 天内两人分别在线提交，保存确认信，随身备查。</p>${link('https://imigresen-online.imi.gov.my/mdac/main','马来西亚移民局填写入口')} · ${link('https://my.china-embassy.gov.cn/chn/fwzc/lsyw/lsbh/lstx/202607/t20260723_11990204.htm','填报提醒')}
@@ -202,12 +209,13 @@ function showHistory(){
  '<div class="line"><b>原始八日方案</b>'+btn('restore:base','恢复','rotate-ccw','sub')+'</div>');
 }
 function restore(data){
- modal('应用这个版本？','<p>'+esc(data.date)+' 出发，预计 '+money(total(data))+'。当前版本将保留在版本记录中。</p>',()=>change('切换方案',()=>{p=structuredClone(data);day=page=0}),'应用方案');
+ modal('应用这个版本？','<p>'+esc(data.date)+' 出发，预计 '+money(total(data))+'。当前版本将保留在版本记录中。</p>',()=>change('切换方案',()=>{p=detailed(structuredClone(data));day=page=0}),'应用方案');
 }
 function validPlan(x){
  const str=v=>typeof v==='string'&&v.length<=1000,num=v=>Number.isFinite(v)&&v>=0&&v<1e8,idx=(v,n)=>Number.isInteger(v)&&v>=0&&v<n;
  const arr=(a,n,test)=>Array.isArray(a)&&a.length===n&&a.every(test);
  if(!x||x.schema!=='west-my-1'||!/^20\d\d-\d\d-\d\d$/.test(x.date)||x.date!==dateAt(x,0)||!num(x.limit)||!arr(x.titles,8,str)||!arr(x.short,8,str)||!arr(x.hotels,3,h=>str(h.name)&&num(h.cost))||!arr(x.mode,5,m=>idx(m,3))||!arr(x.fares,5,num)||!Array.isArray(x.checks)||!x.checks.every(i=>idx(i,8)))return false;
+ if(!validProgress({choices:x.choices??{},completed:x.completed??[],checks:x.checks}))return false;
  const safe=a=>str(a.id)&&/^[a-z][a-z0-9]{0,32}$/.test(a.id)&&!(a.id in Object.prototype)&&str(a.name)&&num(a.cost);
  const clock=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
  if(!x.times||!Object.entries(x.times).every(([k,v])=>['1','3'].includes(k)&&arr(v,2,clock)&&v[0]<v[1]&&v[1]<='23:09'))return false;
@@ -217,21 +225,32 @@ function validPlan(x){
 }
 $('#file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';
- try{if(file.size>1e6)throw Error();const data=JSON.parse(await file.text());if(!validPlan(data))throw Error();restore(data)}catch{toast('无法读取，请选择本站导出的 JSON 备份')}
+ try{if(file.size>1e6)throw Error();const data=JSON.parse(await file.text());if(data?.format==='west-progress-v1'&&validProgress(data)){
+   return modal('载入勾选与偏好？','<p>将用文件里的记录替换当前勾选和兴趣选择。每日行程和订单不变。</p>',()=>applyProgress(data),'载入进度');
+  }
+  if(!validPlan(data))throw Error();restore(data)}catch{toast('无法读取，请选择本站导出的 JSON 备份')}
 };
 document.addEventListener('change',e=>{
+ if(e.target.hasAttribute('data-job')){
+  const id=e.target.dataset.job;
+  change('更新旅行待办',()=>{const done=new Set(p.completed||[]);if(e.target.checked)done.add(id);else done.delete(id);p.completed=[...done]});
+ }
  if(e.target.hasAttribute('data-check')){const i=+e.target.dataset.check;change('更新清单',()=>{p.checks=e.target.checked?[...p.checks,i]:p.checks.filter(a=>a!==i)})}
 });
 document.addEventListener('click',e=>{
  const action=e.target.closest('[data-action]')?.dataset.action;if(!action)return;
  const [op,x,y]=action.split(':'),i=+x,j=+y;
  switch(op){
+ case 'vote':return change('记录旅行偏好',()=>{p.choices??={};if(p.choices[x]===y)delete p.choices[x];else p.choices[x]=y});
+ case 'linkfile':return linkProgress();
+ case 'unlink':linkedFile=null;statusText('已停止本机文件同步，继续保存在浏览器');return render();
+ case 'saveprogress':return exportProgress();
  case 'photo':return previewPhoto(e.target.closest('.thumbnail').querySelector('img'));
  case 'close':return dialog.close();
  case 'nav':page=i;dialog.close();render();window.scrollTo(0,0);return;
  case 'day':page=0;day=i;dialog.close();render();$('.chosen').scrollIntoView({block:'nearest',inline:'center'});return;
  case 'all':return modal('八天行程总览',p.titles.map((t,d)=>`<button type="button" class="overview" data-action="day:${d}"><b>D${d+1} · ${cn(d)} · ${esc(summary(d).title)}</b><p>${eventsFor(p,d).map(a=>esc(a.name)).join(' / ')||'自由安排'}</p>${festivalNote(d,true)}<small>${esc(stay(d)||'无住宿')}</small></button>`).join(''));
- case 'settings':return modal('编辑行程',field('出发日 · 保持八天七晚','date',p.date,'date')+field('两人预算上限（元）','limit',p.limit,'number')+'<p>上海出发，吉隆坡 2 晚、槟城 2 晚、兰卡威 3 晚，8 天 7 晚。调整日期会同步更新每天的安排、住宿日期和入境提醒，保留实际预订供核对。</p><div class="filters">'+btn('nav:1','调整景点','compass','outline')+btn('nav:2','住宿与交通','car','outline')+'</div>',v=>change('修改旅行设置',()=>{if(p.date!==v.date)p.checks=p.checks.filter(a=>![1,4,5,7].includes(a));p.date=v.date;p.limit=+v.limit}));
+ case 'settings':return modal('编辑行程',field('出发日 · 保持八天七晚','date',p.date,'date')+field('两人预算上限（元）','limit',p.limit,'number')+'<p>上海出发，吉隆坡 2 晚、槟城 2 晚、兰卡威 3 晚，8 天 7 晚。调整日期会同步更新每天的安排、住宿日期和入境提醒，保留实际预订供核对。</p><div class="filters">'+btn('nav:1','调整景点','compass','outline')+btn('nav:2','住宿与交通','car','outline')+'</div>',v=>change('修改旅行设置',()=>{p.date=v.date;p.limit=+v.limit}));
  case 'rename':return modal('编辑当天',field('当日主题','title',summary(day).title)+field('总览简称','short',summary(day).name)+'<p>点击时间线上的活动可以修改日期、时间和费用。</p>',v=>change('更新当日主题',()=>{p.titles[day]=v.title;p.short[day]=v.short}));
  case 'swap':return modal('互换兰卡威两个整天？','<p>交换 '+cn(5)+' 和 '+cn(6)+' 的活动。酒店、返程前整理行李和送机安排不动。已有活动订单需要复核。</p>',()=>change('互换海岛游玩日',()=>{for(const a of p.events)if([5,6].includes(a.day)&&a.id!=='pack')a.day=11-a.day;}),'互换活动');
  case 'city':cityFilter=i;filter='全部';return render();
