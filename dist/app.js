@@ -41,7 +41,7 @@ const summary=i=>{
  const diff=list.map(e=>e.name).join()!==original.map(e=>e.name).join();
  const first=list[0];
  const text=list.slice(0,2).map(e=>e.name).join(' · ')||'自由安排';
- return {name:diff&&p.short[i]===route[i]?text:p.short[i],title:diff&&p.titles[i]===titles[i]?text:p.titles[i],pic:diff&&first?.pic>=0?first.pic:i};
+ return {name:diff&&p.short[i]===route[i]?text:p.short[i],title:diff&&p.titles[i]===titles[i]?text:p.titles[i],pic:(diff||i===5||i===6)&&first?.pic>=0?first.pic:i};
 };
 const baseline=initial();
 const stay=i=>p.hotels[stayIndex[i]]?.name;
@@ -100,9 +100,9 @@ function daily(){
  <small>时间均为当地时间，交通以出票为准。标记兴趣可供下次调整，暂不删减行程。</small>
  ${festivalNote(day)}
  <div class="timeline">${rows.map((e,index)=>{
- const transport=['pickup','drop','kilim'].includes(e.id)?travel(local):'';
+ const transport=['pickup','drop','kilim','boatback','cableout','cableback'].includes(e.id)?travel(local):'';
  const hotel=['pickup','nap','penrest','pool','drop','stay'].includes(e.id)?stay(day===7?6:day):'';
- const ic=e.ic||(transport?'car':kinds[e.type]);
+ const ic=e.ic||(['go','back'].includes(e.id)?'plane':transport?'car':kinds[e.type]);
  const act=e.leg!==undefined?'transfer:'+e.leg:e.booking!==undefined?'hotel:'+e.booking:'event:'+e.id;
  return `<div class="event" data-action="${act}"><time>${e.start}<small>${e.end}</small></time><span class="node ${ic}">${icon(ic,20)}</span><div class="body"><h3><button class="eventText">${esc(e.name)}</button></h3><p>${esc([transport,hotel,e.note].filter(Boolean).join(' · '))}</p>${timeDetails(e)}${e.spot!==undefined?choiceButtons('spot-'+e.spot):['餐饮','海岛沙滩','自由活动'].includes(e.type)?choiceButtons('event-'+e.id):''}</div>${e.pic>=0?img(e.pic,e.name):''}<span class="edit">${icon('pencil',16)}</span></div>${gapAfter(e,rows[index+1])}`
  }).join('')}</div>
@@ -252,7 +252,7 @@ document.addEventListener('click',e=>{
  case 'all':return modal('八天行程总览',p.titles.map((t,d)=>`<button type="button" class="overview" data-action="day:${d}"><b>D${d+1} · ${cn(d)} · ${esc(summary(d).title)}</b><p>${eventsFor(p,d).map(a=>esc(a.name)).join(' / ')||'自由安排'}</p>${festivalNote(d,true)}<small>${esc(stay(d)||'无住宿')}</small></button>`).join(''));
  case 'settings':return modal('编辑行程',field('出发日 · 保持八天七晚','date',p.date,'date')+field('两人预算上限（元）','limit',p.limit,'number')+'<p>上海出发，吉隆坡 2 晚、槟城 2 晚、兰卡威 3 晚，8 天 7 晚。调整日期会同步更新每天的安排、住宿日期和入境提醒，保留实际预订供核对。</p><div class="filters">'+btn('nav:1','调整景点','compass','outline')+btn('nav:2','住宿与交通','car','outline')+'</div>',v=>change('修改旅行设置',()=>{p.date=v.date;p.limit=+v.limit}));
  case 'rename':return modal('编辑当天',field('当日主题','title',summary(day).title)+field('总览简称','short',summary(day).name)+'<p>点击时间线上的活动可以修改日期、时间和费用。</p>',v=>change('更新当日主题',()=>{p.titles[day]=v.title;p.short[day]=v.short}));
- case 'swap':return modal('互换兰卡威两个整天？','<p>交换 '+cn(5)+' 和 '+cn(6)+' 的活动。酒店、返程前整理行李和送机安排不动。已有活动订单需要复核。</p>',()=>change('互换海岛游玩日',()=>{for(const a of p.events)if([5,6].includes(a.day)&&a.id!=='pack')a.day=11-a.day;}),'互换活动');
+ case 'swap':return modal('互换兰卡威两个整天？','<p>交换 '+cn(5)+' 和 '+cn(6)+' 的活动。酒店、返程前整理行李和送机安排不动。已有活动订单需要复核。</p>',()=>change('互换海岛游玩日',()=>swapIslandDays(p)),'互换活动');
  case 'city':cityFilter=i;filter='全部';return render();
  case 'transfer':return modal(legs[i],'<p>选择交通方式，可按出票信息修改时段。</p>'+modes[i].map(([n],j)=>btn('fare:'+i+':'+j,n+(p.mode[i]===j?' · 当前':'') ,'','line')).join(''));
  case 'filter':filter=x;return render();

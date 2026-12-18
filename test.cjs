@@ -76,9 +76,44 @@ assert.ok(!w.validPlan({...data,events:[{id:'bad'}]}));
 assert.ok(!w.validPlan({...data,schema:1}));
 click('history');click('restore:0');save();assert.equal(state().events.length,data.events.length-1);
 click('history');click('restore:base');save();click('nav:4');assert.match(text(),/21,310/);
-click('order:s6');save({status:1,ref:'Kilim'});click('nav:0');click('day:5');click('swap');save();
-assert.match(get('article').textContent,/天空之桥/);
-click('day:6');assert.match(get('article').textContent,/Kilim/);assert.match(text(),/整理行李/);assert.match(get('#alert').textContent,/1 项预订/);
+const oldIsland=w.initial();
+delete oldIsland.islandVersion;
+w.swapIslandDays(oldIsland);
+for(const a of [oldIsland.short,oldIsland.titles])[a[5],a[6]]=[a[6],a[5]];
+Object.assign(oldIsland.events.find(e=>e.id==='boatdinner'),{start:'19:00',end:'20:15'});
+oldIsland.checks=[3];oldIsland.completed=['boat'];oldIsland.choices={'spot-7':'yes'};
+const dayOf=(p,id)=>p.events.find(e=>e.id===id).day;
+const changed=structuredClone(oldIsland);
+changed.events.find(e=>e.id==='s6').start='09:45';
+assert.equal(dayOf(w.detailed(changed),'s6'),5);
+const booked=structuredClone(oldIsland);
+booked.orders.s6={ref:'test'};
+assert.equal(dayOf(w.detailed(booked),'s6'),5);
+const migrated=w.detailed(oldIsland);
+assert.equal(dayOf(migrated,'s6'),6);assert.equal(dayOf(migrated,'s7'),5);
+assert.equal(migrated.completed[0],'boat');assert.equal(migrated.checks[0],3);
+assert.equal(migrated.choices['spot-7'],'yes');
+assert.match(migrated.titles[5],/天空之桥/);
+w.swapIslandDays(migrated);assert.equal(dayOf(w.detailed(migrated),'s6'),5);
+click('order:s6');save({status:1,ref:'Kilim'});click('nav:0');
+function verifyIsland(cableDay){
+ for(const i of [5,6]){
+  click('day:'+i);
+  const cable=i===cableDay;
+  assert.match(get('.heading').textContent,cable?/天空之桥/:/红树林/);
+  assert.match(get('.timeline').textContent,cable?/东方村/:/Kilim/);
+  assert.equal(get('.chosen img').src,get('.timeline img').src);
+  assert.ok(get('.dayTasks [data-job='+(cable?'cable':'boat')+']'));
+  assert.doesNotMatch(get('article').textContent,/时段重叠/);
+  assert.equal(!!doc.querySelector('[data-action="event:pack"]'),i===6);
+  assert.equal(doc.querySelectorAll('.timeline .node.plane').length,0);
+  for(const id of cable?['cableout','cableback']:['kilim','boatback'])get('[data-action="event:'+id+'"] .node.car');
+ }
+}
+verifyIsland(5);click('swap');save();verifyIsland(6);
+assert.match(get('#alert').textContent,/1 项预订/);
+click('day:5');click('swap');save();verifyIsland(5);
+assert.equal(state().orders.s6.ref,'Kilim');
 click('day:4');click('transfer:3');click('fare:3:1');save();assert.match(text(),/陆路接驳/);assert.match(text(),/16:50/);
 click('nav:2');click('fare:4:2');assert.ok(get('dialog input[type=checkbox]').required);click('close');
 click('nav:0');click('day:3');click('event:s3');save({day:1});assert.match(text(),/与当天城市不符/);

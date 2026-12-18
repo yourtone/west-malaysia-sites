@@ -12,13 +12,13 @@ const addRows=[
  ['hillride',3,'07:00','08:30','早餐，前往升旗山下站','交通','07:00–07:45 早餐，07:45–08:30 乘车，预留堵车时间。'],
  ['bridgefood',3,'18:45','20:00','乔治市晚餐','餐饮','留在老城尝炒粿条。若选灯会，改在亚依淡用餐。'],
  ['penout',4,'08:30','09:45','早餐和退房','住宿','08:30–09:15 早餐，09:15–09:45 整理行李、退房。若搭早班船，提前办理。'],
- ['boatmeal',5,'07:30','08:15','早餐与出海准备','行前准备','核对集合点，带水和防晒衣。'],
- ['boatback',5,'12:30','14:30','码头午餐，返回酒店','交通','12:30–13:30 简餐，13:30–14:30 回酒店，留 15 分钟候车。'],
- ['boatdinner',5,'19:00','20:15','度假区晚餐','餐饮','就在住处附近吃饭，不再横穿海岛。'],
- ['cableout',6,'08:00','09:30','早餐，前往东方村','交通','08:00–08:45 早餐，08:45–09:30 到缆车站，开放时间变化时顺延。'],
- ['cableback',6,'13:00','14:30','东方村午餐，回酒店','交通','13:00–13:50 午餐，13:50–14:30 回酒店。'],
- ['s8',6,'17:15','18:15','中央海滩散步','海岛沙滩','看体力决定，累了可多睡一会儿。',0,4],
- ['lastmeal',6,'18:45','19:45','海边晚餐','餐饮','18:15 后留半小时去餐厅，饭后回酒店。'],
+ ['boatmeal',6,'07:30','08:15','早餐与出海准备','行前准备','核对集合点，带水和防晒衣。'],
+ ['boatback',6,'12:30','14:30','码头午餐，返回酒店','交通','12:30–13:30 简餐，13:30–14:30 回酒店，留 15 分钟候车。'],
+ ['boatdinner',6,'18:45','19:45','度假区晚餐','餐饮','就在住处附近吃饭，不再横穿海岛。'],
+ ['cableout',5,'08:00','09:30','早餐，前往东方村','交通','08:00–08:45 早餐，08:45–09:30 到缆车站，开放时间变化时顺延。'],
+ ['cableback',5,'13:00','14:30','东方村午餐，回酒店','交通','13:00–13:50 午餐，13:50–14:30 回酒店。'],
+ ['s8',5,'17:15','18:15','中央海滩散步','海岛沙滩','看体力决定，累了可多睡一会儿。',0,4],
+ ['lastmeal',5,'18:45','19:45','海边晚餐','餐饮','18:15 后留半小时去餐厅，饭后回酒店。'],
  ['early',7,'06:30','07:00','退房，取打包早餐','住宿','前一晚结清杂费，核对送机车辆。'],
  ['home',7,'21:30','22:45','浦东入境和取行李','行前准备','留足入境和行李转盘等候时间，之后按实际住址安排回家。']
 ];
@@ -43,7 +43,33 @@ function stageRows(plan,e){
  if(a[0].slice(0,5)!==e.start||a.at(-1)!==e.end)return [];
  return a.slice(0,-1).map((s,i)=>[s.slice(0,5),a[i+1].slice(0,5),s.slice(6)]);
 }
+function swapIslandDays(plan){
+ for(const e of plan.events)if([5,6].includes(e.day)&&e.id!=='pack')e.day=11-e.day;
+}
 function detailed(plan){
+ addTimeDetails(plan);
+ if(plan.islandVersion)return plan;
+ // 旧版的标题、简称和活动分开存储。只迁移沿用旧默认时间的两天，手动互换过的不再互换。
+ const base=initial();
+ for(const d of [5,6]){
+  if(plan.short[d]===route[11-d])plan.short[d]=route[d];
+  if(plan.titles[d]===titles[11-d])plan.titles[d]=titles[d];
+ }
+ const island=p=>p.events.filter(e=>[5,6].includes(e.day)&&e.id!=='pack');
+ const saved=island(plan), expected=island(base);
+ const dinner=saved.find(e=>e.id==='boatdinner');
+ const oldDinner=dinner?.start==='19:00'&&dinner.end==='20:15';
+ const unchanged=reverse=>saved.length===expected.length&&expected.every(e=>saved.some(a=>
+  a.id===e.id&&a.day===(reverse?11-e.day:e.day)&&a.name===e.name&&!plan.orders[a.id]
+  &&((a===dinner&&oldDinner)||(a.start===e.start&&a.end===e.end))));
+ if(unchanged(true))swapIslandDays(plan);
+ if(oldDinner&&unchanged(false)){
+  dinner.start='18:45';dinner.end='19:45';
+ }
+ plan.islandVersion=1;
+ return plan;
+}
+function addTimeDetails(plan){
  if(plan.detailVersion)return plan;
  for(const e of plan.events){
   if(e.id==='drop'&&e.name==='退房，前往兰卡威机场')e.name='前往兰卡威机场';
@@ -55,7 +81,7 @@ function detailed(plan){
   const row=eventRow(...args);
   if(row.id==='s8'){if(plan.events.some(e=>e.spot===8))continue;row.spot=8}
   if([5,6].includes(row.day)){
-   const anchor=plan.events.find(e=>e.id===(row.day===5?'kilim':'free'));
+   const anchor=plan.events.find(e=>e.id===(row.day===5?'free':'kilim'));
    if(anchor&&[5,6].includes(anchor.day))row.day=anchor.day;
   }
   if(!plan.events.some(e=>e.id===row.id)&&!eventsFor(plan,row.day).some(e=>row.start<e.end&&row.end>e.start))plan.events.push(row);
@@ -74,8 +100,8 @@ const jobs=[
  ['hill',3,'核对升旗山缆索铁路与 The Habitat 开放安排'],
  ['island',4,'订槟城至兰卡威交通，确认托运或码头接驳'],
  ['lgkroom',4,'预订兰卡威三晚，核对早餐与送机'],
- ['boat',5,'确认 Kilim 集合点、回程接车和天气退改'],
- ['cable',6,'核对缆车维护日及天空之桥开放情况'],
+ ['cable',5,'核对缆车维护日及天空之桥开放情况'],
+ ['boat',6,'确认 Kilim 集合点、回程接车和天气退改'],
  ['flight',7,'优先锁定当天抵沪的全程票，核对转机保护及行李'],
  ['taxi',7,'预约送机，按出票时间调整早餐和退房']
 ];
